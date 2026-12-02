@@ -30,6 +30,8 @@ task check
 
 Для просмотра ресурсов Timeweb запустите `task cloud:doctor`, затем `task cloud:auth` и `task cloud:list`. Настройка и полный список команд описаны в [руководстве по Timeweb](docs/TIMEWEB.md).
 
+Для установки прокси на подготовленный VPS используйте [руководство по 3X-UI и Xray](docs/3X-UI.md).
+
 Для подготовки нового VPS укажите исходный сервер в `task cloud:plan SOURCE_ID=123456 NAME=dev-01`, где `123456` — пример ID. План сохраняется в `state/server-plan.json`. Выбор тарифа, параметры и порядок интерактивного создания описаны в [руководстве по созданию VPS](docs/PROVISIONING.md).
 
 | Команда | Действие |
@@ -48,6 +50,9 @@ task check
 | `task cloud:auth`, `task cloud:list` | Проверить авторизацию и просмотреть серверы Timeweb |
 | `task cloud:regions`, `task cloud:template` | Получить доступные регионы и параметры указанного VPS |
 | `task cloud:plan`, `task cloud:create` | Сохранить план и создать VPS после интерактивного подтверждения |
+| `task dns:list`, `task dns:plan`, `task dns:apply`, `task dns:verify` | Настроить и проверить DNS для панели и Xray |
+| `task provision:3x-ui` | Установить опциональный 3X-UI и настроить Caddy |
+| `task 3x-ui:status`, `task 3x-ui:verify`, `task 3x-ui:backup` | Проверить службы, TLS и WebSocket или сделать снимок SQLite |
 
 ## Структура
 
@@ -61,6 +66,6 @@ task check
 
 ## Статус
 
-На Stage 08 профиль `full` развёрнут на новом VPS Timeweb с Ubuntu 26.04.1 LTS. Проверены SSH через 1Password, инструменты разработки, Docker, Caddy, UFW и повторный прогон без изменений. Следующий этап описан в [дорожной карте](docs/ROADMAP.md).
+На `proxy-01` с Ubuntu 26.04.1 LTS работают профиль `full`, 3X-UI и Xray. Caddy обслуживает панель и клиентский VLESS WebSocket на отдельных доменах. [Дорожная карта](docs/ROADMAP.md)
 
 [Руководство по VPS в Notion](https://app.notion.com/p/42a33c766bd3816ebacec06309c0df06) · [Timeweb Cloud CLI и автоматизация в Notion](https://app.notion.com/p/42a33c766bd38157ac20d1f2133a1512)
