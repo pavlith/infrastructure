@@ -34,6 +34,7 @@
       - "{{ three_x_ui_panel_port }}"
       - "{{ three_x_ui_xray_port }}"
       - "{{ three_x_ui_ws_path }}"
+      - "{{ three_x_ui_panel_root_status }}"
     chdir: "{{ three_x_ui_data_dir }}"
   changed_when: false
   tags: [three_x_ui_verify]
@@ -47,6 +48,7 @@
       - "{{ three_x_ui_panel_domain }}"
       - "{{ three_x_ui_client_domain }}"
       - "{{ three_x_ui_ws_path }}"
+      - "{{ three_x_ui_panel_root_status }}"
   delegate_to: localhost
   become: false
   register: three_x_ui_public

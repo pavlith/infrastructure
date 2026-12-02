@@ -37,7 +37,7 @@ def private_json(path, value):
             temporary.unlink(missing_ok=True)
 
 
-def generate(path, panel, domain, panel_port, xray_port, ws_path, gateway):
+def generate(path, panel, domain, panel_port, xray_port, ws_path, gateway, base_path=""):
     path = Path(path)
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if path.parent.stat().st_mode & 0o077:
@@ -50,10 +50,11 @@ def generate(path, panel, domain, panel_port, xray_port, ws_path, gateway):
             if path.is_symlink() or stat.S_IMODE(path.stat().st_mode) != 0o600:
                 raise OperationError("файл локального состояния должен иметь режим 0600")
             data = json.loads(path.read_text())
-            if any(data.get(key) != value for key, value in parameters.items()):
+            if (any(data.get(key) != value for key, value in parameters.items()) or
+                    (data["base"] == "/") != (base_path == "/")):
                 raise OperationError("параметры отличаются от сохранённой начальной конфигурации")
         else:
-            base = f"/{secrets.token_urlsafe(24)}/"
+            base = base_path or f"/{secrets.token_urlsafe(24)}/"
             data = dict(parameters, base=base, panel_url=f"https://{panel}{base}",
                         username=f"operator-{secrets.token_hex(6)}",
                         password=secrets.token_urlsafe(36), client_id=str(uuid4()),
@@ -226,21 +227,21 @@ def http_status(domain, port, path="/", tls=False, loopback=False, websocket=Fal
         connection.close()
 
 
-def loopback(panel, domain, panel_port, xray_port, ws_path):
-    if http_status(panel, int(panel_port), loopback=True) != 404:
-        raise OperationError("корень локальной панели должен возвращать 404")
+def loopback(panel, domain, panel_port, xray_port, ws_path, root_status="404"):
+    if http_status(panel, int(panel_port), loopback=True) != int(root_status):
+        raise OperationError(f"корень локальной панели должен возвращать {root_status}")
     if http_status(domain, int(xray_port), ws_path, loopback=True, websocket=True) != 101:
         raise OperationError("локальный Xray не переключил соединение на WebSocket")
     print("Панель на loopback, Xray WebSocket 101")
 
 
-def probe(panel, domain, ws_path):
-    for name in (panel, domain):
-        if http_status(name, 80) != 404 or http_status(name, 443, tls=True) != 404:
-            raise OperationError(f"{name}: ожидался HTTP 404 на корневом пути")
+def probe(panel, domain, ws_path, root_status="404"):
+    for name, https_status in ((panel, int(root_status)), (domain, 404)):
+        if http_status(name, 80) != 404 or http_status(name, 443, tls=True) != https_status:
+            raise OperationError(f"{name}: ожидались HTTP 404 и HTTPS {https_status} на корневом пути")
     if http_status(domain, 443, ws_path, tls=True, websocket=True) != 101:
         raise OperationError("публичный Xray не переключил соединение на WebSocket")
-    print("TLS обоих доменов, HTTP 404 и WebSocket 101")
+    print(f"TLS обоих доменов, HTTPS панели {root_status}, HTTP 404 и WebSocket 101")
 
 
 def authenticate():

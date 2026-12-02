@@ -7,6 +7,7 @@
       - three_x_ui_panel_domain is match('^[a-z0-9-]+([.][a-z0-9-]+)+$')
       - three_x_ui_client_domain is match('^[a-z0-9-]+([.][a-z0-9-]+)+$')
       - three_x_ui_panel_domain != three_x_ui_client_domain
+      - three_x_ui_panel_base_path in ['', '/']
       - three_x_ui_ws_path is match('^/[a-zA-Z0-9_-]+$')
       - three_x_ui_panel_port | int in range(1024, 65536)
       - three_x_ui_xray_port | int in range(1024, 65536)
@@ -80,6 +81,7 @@
           - "{{ three_x_ui_xray_port }}"
           - "{{ three_x_ui_ws_path }}"
           - "{{ three_x_ui_bridge_gateway }}"
+          - "{{ three_x_ui_panel_base_path }}"
       delegate_to: localhost
       become: false
       register: three_x_ui_seed
@@ -145,6 +147,7 @@
           - "{{ three_x_ui_panel_port }}"
           - "{{ three_x_ui_xray_port }}"
           - "{{ three_x_ui_ws_path }}"
+          - "{{ three_x_ui_panel_root_status }}"
         chdir: "{{ three_x_ui_data_dir }}"
       changed_when: false
       register: three_x_ui_loopback

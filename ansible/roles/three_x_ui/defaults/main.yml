@@ -4,6 +4,8 @@ three_x_ui_version: ""
 three_x_ui_panel_domain: ""
 three_x_ui_client_domain: ""
 three_x_ui_panel_port: 2053
+three_x_ui_panel_base_path: ""
+three_x_ui_panel_root_status: "{{ 200 if three_x_ui_panel_base_path == '/' else 404 }}"
 three_x_ui_xray_port: 10000
 three_x_ui_ws_path: /vless-ws
 three_x_ui_data_dir: /opt/3x-ui
