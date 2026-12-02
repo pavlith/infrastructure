@@ -24,6 +24,8 @@ cloud-init status --wait
 sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
+Если исходный пароль `root` отклонён, проверьте журнал загрузки в серийной консоли. Если Cloud-init вывел блок `SSH HOST KEY FINGERPRINTS`, используйте строку `ED25519`. Timeweb предупреждает, что сценарий Cloud-init, который создаёт пользователя, может сделать исходный пароль `root` недействительным. [Серийная консоль Timeweb](https://timeweb.cloud/docs/cloud-servers/manage-servers/console) · [Cloud-init в Timeweb](https://timeweb.cloud/docs/cloud-servers/manage-servers/cloud-init)
+
 Локально подставьте новый IPv4 и получите ключ-кандидат. Команды переменных ниже рассчитаны на Bash.
 
 ```bash
@@ -47,7 +49,13 @@ task provision INVENTORY=inventory/hosts.dev-01.yml TARGET="vps_$NEW_ID"
 task verify INVENTORY=inventory/hosts.dev-01.yml TARGET="vps_$NEW_ID"
 ```
 
-`inventory:generate` читает выбранный ID через Timeweb CLI и требует один публичный IPv4. Если при проверке доступ откажет, сверяйте статус Cloud-init и содержимое `~ubuntu/.ssh/authorized_keys` в консоли Timeweb. `provision:check` подключается к VPS в Ansible check mode. Он пропускает загрузки архивов, сторонние APT-репозитории, операции UFW и пользовательские установки npm. Поддержка check mode зависит от модуля и не гарантирует отсутствия побочных эффектов.
+`inventory:generate` читает выбранный ID через Timeweb CLI и требует один публичный IPv4. Перед применением playbook проверьте, что inventory содержит ожидаемый ID и адрес. При ошибке входа сверяйте статус Cloud-init и наличие нужного ключа в `~ubuntu/.ssh/authorized_keys`. В живом развёртывании ключ, привязанный к уже созданному VPS в панели, не появился в `authorized_keys` пользователя `ubuntu`. Рабочий доступ обеспечил ключ из Cloud-init.
+
+`provision:check` подключается к VPS в Ansible check mode. Он пропускает загрузки архивов, сторонние APT-репозитории, операции UFW и пользовательские установки npm. Поддержка check mode зависит от модуля и не гарантирует отсутствия побочных эффектов.
+
+После `task verify` проверьте новый SSH-вход с `sudo -n true`, слушающие порты через `sudo ss -lntup`, свободную память и диск через `free -h` и `df -h /`, а также сбои служб через `systemctl --failed`. При выключенном веб-профиле Caddy слушает локальный порт `2019/tcp`, а порты `80/tcp` и `443/tcp` остаются свободны. На проверенном образе Timeweb штатный агент Zabbix слушал `10050/tcp`. UFW разрешал из сети только SSH.
+
+Для проверки идемпотентности один раз повторите `task provision` с теми же `INVENTORY` и `TARGET`. На Stage 08 повторный прогон завершился с `changed=0`, `unreachable=0` и `failed=0`.
 
 ## Профили и настройки
 

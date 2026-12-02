@@ -1,7 +1,6 @@
 ---
 - name: Открыть новое SSH-подключение перед настройкой защиты
   ansible.builtin.meta: reset_connection
-  when: not ansible_check_mode
 
 - name: Подтвердить sudo через SSH под пользователем разработки
   become: false

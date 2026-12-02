@@ -61,6 +61,6 @@ task check
 
 ## Статус
 
-Stage 04–07 реализованы. Развёртывание на новом VPS и проверка работы инструментов и сервисов запланированы на Stage 08.
+На Stage 08 профиль `full` развёрнут на новом VPS Timeweb с Ubuntu 26.04.1 LTS. Проверены SSH через 1Password, инструменты разработки, Docker, Caddy, UFW и повторный прогон без изменений. Следующий этап описан в [дорожной карте](docs/ROADMAP.md).
 
 [Руководство по VPS в Notion](https://app.notion.com/p/42a33c766bd3816ebacec06309c0df06) · [Timeweb Cloud CLI и автоматизация в Notion](https://app.notion.com/p/42a33c766bd38157ac20d1f2133a1512)
