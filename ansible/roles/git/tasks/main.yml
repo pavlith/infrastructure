@@ -1,0 +1,23 @@
+---
+- name: Прочитать управляемые параметры Git
+  become_user: "{{ development_user }}"
+  ansible.builtin.command:
+    argv: [git, config, --global, --get, "{{ item.key }}"]
+  loop: "{{ git_settings }}"
+  register: git_current
+  changed_when: false
+  failed_when: git_current.rc not in [0, 1]
+  when: not ansible_check_mode
+  vars:
+    git_settings: >-
+      {{ {'user.name': git_user_name, 'user.email': git_user_email,
+          'init.defaultBranch': git_default_branch} | dict2items | rejectattr('value', 'equalto', '') | list }}
+
+- name: Настроить параметры Git пользователя
+  become_user: "{{ development_user }}"
+  ansible.builtin.command:
+    argv: [git, config, --global, "{{ item.item.key }}", "{{ item.item.value }}"]
+  loop: "{{ git_current.results | default([]) }}"
+  when:
+    - not ansible_check_mode
+    - item.stdout != item.item.value

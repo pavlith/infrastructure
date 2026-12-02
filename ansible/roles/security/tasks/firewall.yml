@@ -1,0 +1,31 @@
+---
+- name: Прочитать существующие правила UFW
+  ansible.builtin.command: ufw show added
+  register: security_ufw_rules
+  changed_when: false
+  environment:
+    LC_ALL: C
+
+- name: Разрешить SSH в UFW
+  ansible.builtin.command:
+    argv: [ufw, allow, "{{ security_ssh_port }}/tcp"]
+  when:
+    - security_manage_ssh_rule | default(false)
+    - "'ufw allow ' ~ security_ssh_port ~ '/tcp' not in security_ufw_rules.stdout_lines"
+
+- name: Открыть веб-порты UFW по явному запросу
+  ansible.builtin.command:
+    argv: [ufw, allow, "{{ item }}/tcp"]
+  loop: [80, 443]
+  when:
+    - security_web_enabled
+    - "'ufw allow ' ~ item ~ '/tcp' not in security_ufw_rules.stdout_lines"
+
+- name: Закрыть веб-порты UFW при выключенном веб-профиле
+  ansible.builtin.command:
+    argv: [ufw, delete, allow, "{{ item }}/tcp"]
+  loop: [80, 443]
+  when:
+    - not security_web_enabled
+    - (item | string) != security_ssh_port
+    - "'ufw allow ' ~ item ~ '/tcp' in security_ufw_rules.stdout_lines"

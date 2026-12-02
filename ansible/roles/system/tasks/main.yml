@@ -1,0 +1,68 @@
+---
+- name: Установить системные пакеты
+  ansible.builtin.apt:
+    name: "{{ system_packages + (['snapd'] if system_lxd_enabled else []) }}"
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 300
+
+- name: Прочитать часовой пояс
+  ansible.builtin.command: timedatectl show --property=Timezone --value
+  register: system_localtime
+  changed_when: false
+  check_mode: false
+
+- name: Задать часовой пояс
+  ansible.builtin.command:
+    argv: [timedatectl, set-timezone, "{{ system_timezone }}"]
+  when:
+    - not ansible_check_mode
+    - system_localtime.stdout != system_timezone
+
+- name: Прочитать доступные локали
+  ansible.builtin.command: locale -a
+  register: system_locales
+  changed_when: false
+  check_mode: false
+
+- name: Сгенерировать системную локаль
+  ansible.builtin.command:
+    argv:
+      - localedef
+      - -i
+      - "{{ system_locale.split('.')[0] }}"
+      - -f
+      - "{{ system_locale.split('.')[1] }}"
+      - "{{ system_locale }}"
+  when:
+    - not ansible_check_mode
+    - (system_locale | lower | replace('-', '')) not in (system_locales.stdout_lines | map('lower') | list)
+
+- name: Настроить системную локаль
+  ansible.builtin.copy:
+    dest: /etc/locale.conf
+    content: "LANG={{ system_locale }}\n"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Установить LXD по явному запросу
+  when: system_lxd_enabled and not ansible_check_mode
+  block:
+    - name: Проверить наличие LXD
+      ansible.builtin.command: snap list lxd
+      register: system_lxd_snap
+      changed_when: false
+      failed_when: system_lxd_snap.rc not in [0, 1]
+
+    - name: Установить LXD из выбранного канала
+      ansible.builtin.command:
+        argv: [snap, install, lxd, "--channel={{ system_lxd_channel }}"]
+      when: system_lxd_snap.rc == 1
+
+    - name: Переключить LXD на выбранный канал
+      ansible.builtin.command:
+        argv: [snap, switch, lxd, "--channel={{ system_lxd_channel }}"]
+      when:
+        - system_lxd_snap.rc == 0
+        - system_lxd_snap.stdout_lines[1].split()[3] != system_lxd_channel

@@ -1,0 +1,31 @@
+---
+- name: Установить и проверить Codex CLI под пользователем разработки
+  become_user: "{{ development_user }}"
+  environment:
+    PATH: "{{ development_path }}"
+    HOME: "{{ development_home }}"
+  when: not ansible_check_mode
+  block:
+    - name: Проверить установленную версию Codex
+      ansible.builtin.command:
+        argv: ["{{ development_home }}/.local/bin/codex", --version]
+      register: codex_current
+      changed_when: false
+      failed_when: false
+
+    - name: Установить официальный npm-пакет Codex
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/npm
+          - install
+          - --global
+          - --prefix
+          - "{{ development_home }}/.local"
+          - "@openai/codex@{{ codex_version }}"
+      when: codex_current.rc != 0 or codex_current.stdout != 'codex-cli ' ~ codex_version
+
+    - name: Проверить, что Codex запускается из PATH
+      ansible.builtin.command: codex --version
+      register: codex_installed
+      changed_when: false
+      failed_when: codex_installed.rc != 0 or codex_installed.stdout != 'codex-cli ' ~ codex_version

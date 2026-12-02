@@ -1,0 +1,3 @@
+---
+security_harden_ssh: true
+security_web_enabled: false

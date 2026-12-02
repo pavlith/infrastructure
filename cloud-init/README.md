@@ -1,3 +1,3 @@
 # Cloud-init
 
-Шаблоны для первого запуска Ubuntu Server 26.04 LTS и подготовки доступа Ansible появятся на Stage 04. Пользовательский файл `#cloud-config` можно указать в плане создания VPS через `CLOUD_INIT`. Долговременное состояние ОС поддерживается через Ansible. [Создание VPS](../docs/PROVISIONING.md)
+`ubuntu-26.04.yaml` — шаблон первичного запуска с пользователем `ubuntu`. Подставьте публичный SSH-ключ через `task cloud-init:render SSH_PUBLIC_KEY=путь/к/ключу.pub` и передайте полученный `state/ubuntu-26.04.yaml` в `task cloud:plan` через `CLOUD_INIT`. [Развёртывание нового VPS](../docs/DEPLOYMENT.md)

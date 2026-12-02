@@ -1,2 +1,6 @@
 ---
 ansible_connection: ssh
+server_profile: base
+development_user: "{{ ansible_user }}"
+development_home: "/home/{{ development_user }}"
+development_path: "{{ development_home }}/.local/bin:{{ development_home }}/.bun/bin:{{ development_home }}/go/bin:/usr/local/bin:/usr/bin:/bin"

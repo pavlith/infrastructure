@@ -1,0 +1,81 @@
+---
+- name: Установить официальный Node.js
+  when: not ansible_check_mode
+  vars:
+    tool_archive: 'node-v{{ nodejs_version }}-linux-{{ "x64" if server_arch == "amd64" else "arm64" }}.tar.xz'
+    tool_dir: /opt/node-{{ nodejs_version }}
+    tool_cache: /var/cache/infrastructure
+  block:
+    - name: Проверить завершённую распаковку Node.js
+      ansible.builtin.stat:
+        path: "{{ tool_dir }}/.installed"
+      register: nodejs_installed
+
+    - name: Скачать и распаковать Node.js
+      when: not nodejs_installed.stat.exists
+      block:
+        - name: Подготовить каталоги для Node.js
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+          loop: ["{{ tool_dir }}", "{{ tool_cache }}"]
+
+        - name: Скачать архив Node.js
+          ansible.builtin.get_url:
+            url: "https://nodejs.org/dist/v{{ nodejs_version }}/{{ tool_archive }}"
+            dest: "{{ tool_cache }}/nodejs-{{ nodejs_version }}-{{ tool_archive }}"
+            checksum: "sha256:{{ nodejs_sha256[server_arch] }}"
+            mode: '0644'
+
+        - name: Распаковать архив Node.js
+          ansible.builtin.unarchive:
+            src: "{{ tool_cache }}/nodejs-{{ nodejs_version }}-{{ tool_archive }}"
+            dest: "{{ tool_dir }}"
+            remote_src: true
+            extra_opts: [--strip-components=1]
+
+        - name: Отметить завершённую распаковку Node.js
+          ansible.builtin.copy:
+            dest: "{{ tool_dir }}/.installed"
+            content: ""
+            mode: '0644'
+
+    - name: Добавить Node.js в системный PATH
+      ansible.builtin.file:
+        src: "{{ tool_dir }}/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop: [node, npm, npx]
+
+- name: Установить pnpm и Bun через npm под пользователем разработки
+  become_user: "{{ development_user }}"
+  environment:
+    PATH: /usr/local/bin:/usr/bin:/bin
+    HOME: "{{ development_home }}"
+  when: not ansible_check_mode
+  block:
+    - name: Прочитать версии пользовательских команд pnpm и Bun
+      ansible.builtin.command:
+        argv: ["{{ development_home }}/.local/bin/{{ item.name }}", --version]
+        chdir: /tmp
+      loop: "{{ nodejs_npm_tools }}"
+      register: nodejs_tool_versions
+      changed_when: false
+      failed_when: false
+      vars:
+        nodejs_npm_tools:
+          - {name: pnpm, version: "{{ nodejs_pnpm_version }}"}
+          - {name: bun, version: "{{ nodejs_bun_version }}"}
+
+    - name: Установить отсутствующие или отличающиеся версии npm-пакетов
+      ansible.builtin.command:
+        argv:
+          - /usr/local/bin/npm
+          - install
+          - --global
+          - --prefix
+          - "{{ development_home }}/.local"
+          - "{{ item.item.name }}@{{ item.item.version }}"
+      loop: "{{ nodejs_tool_versions.results }}"
+      when: item.rc != 0 or item.stdout != item.item.version

@@ -1,0 +1,6 @@
+{
+    admin localhost:2019
+}
+{% if security_web_enabled %}
+import {{ caddy_sites_dir }}/*.caddy
+{% endif %}

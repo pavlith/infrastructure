@@ -1,0 +1,16 @@
+---
+- name: Создать рабочие каталоги
+  ansible.builtin.file:
+    path: "{{ development_home }}/{{ item }}"
+    state: directory
+    owner: "{{ development_user }}"
+    mode: '0755'
+  loop: [work, .local, .local/bin, .config]
+
+- name: Добавить инструменты в PATH для POSIX login shell
+  ansible.builtin.template:
+    src: development-path.sh.j2
+    dest: /etc/profile.d/infrastructure-development-path.sh
+    owner: root
+    group: root
+    mode: '0644'

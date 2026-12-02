@@ -56,6 +56,9 @@ cloud_init_details() {
   [[ -f $path && -r $path ]] || fail 'CLOUD_INIT должен указывать на читаемый файл.' 2
   IFS= read -r first_line < "$path" || true
   [[ $first_line == '#cloud-config' ]] || fail 'CLOUD_INIT должен начинаться строкой #cloud-config.' 2
+  if grep -Fq '__SSH_PUBLIC_KEY__' -- "$path"; then
+    fail 'Сначала подставьте публичный ключ через task cloud-init:render.' 2
+  fi
   digest=$(sha256sum < "$path")
   jq -n --arg path "$path" --arg sha256 "${digest%% *}" '{path:$path,sha256:$sha256}'
 }

@@ -1,5 +1,55 @@
 ---
-- name: Базовый playbook для выбранной цели
+- name: Настроить выбранный сервер Ubuntu
   hosts: "{{ target | mandatory }}"
-  gather_facts: false
-  tasks: []
+  become: true
+  vars:
+    server_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+  pre_tasks:
+    - name: Проверить платформу, профиль и пользователя управления
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '26.04'
+          - ansible_facts.architecture in ['x86_64', 'aarch64']
+          - server_profile in ['base', 'dev', 'full']
+          - development_user == ansible_user
+          - development_user != 'root'
+          - not (ansible_host | default(inventory_hostname)).endswith('.invalid')
+      tags: [always]
+
+  roles:
+    - role: system
+      tags: [base, system]
+    - role: security
+      tags: [base, security, caddy]
+    - role: workspace
+      tags: [base, dev, codex, workspace]
+    - role: fish
+      tags: [dev, fish]
+      when: server_profile in ['dev', 'full'] or (['dev', 'fish'] | intersect(ansible_run_tags) | length > 0)
+    - role: git
+      tags: [dev, git]
+      when: server_profile in ['dev', 'full'] or (['dev', 'git'] | intersect(ansible_run_tags) | length > 0)
+    - role: golang
+      tags: [dev, golang]
+      when: server_profile in ['dev', 'full'] or (['dev', 'golang'] | intersect(ansible_run_tags) | length > 0)
+    - role: nodejs
+      tags: [dev, nodejs, codex]
+      when: server_profile in ['dev', 'full'] or (['dev', 'nodejs', 'codex'] | intersect(ansible_run_tags) | length > 0)
+    - role: task
+      tags: [dev, task]
+      when: server_profile in ['dev', 'full'] or (['dev', 'task'] | intersect(ansible_run_tags) | length > 0)
+    - role: docker
+      tags: [docker]
+      when: server_profile == 'full' or 'docker' in ansible_run_tags
+    - role: caddy
+      tags: [caddy]
+      when: server_profile == 'full' or 'caddy' in ansible_run_tags
+    - role: codex
+      tags: [codex]
+      when: server_profile == 'full' or 'codex' in ansible_run_tags
+
+  tasks:
+    - name: Проверить установленный профиль
+      ansible.builtin.import_tasks: verify.yml
+      tags: [never, verify]

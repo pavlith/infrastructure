@@ -1,0 +1,15 @@
+version: '3'
+
+tasks:
+  render:
+    desc: Подготовить Cloud-init из публичного SSH-ключа
+    cmds:
+      - >-
+        bash scripts/cloud-init.sh render
+        {{shellQuote (default "" .SSH_PUBLIC_KEY)}}
+        {{shellQuote (default "state/ubuntu-26.04.yaml" .CLOUD_INIT)}}
+
+  check:
+    desc: Проверить схему шаблона или готового Cloud-init без сети
+    cmds:
+      - bash scripts/cloud-init.sh check {{shellQuote (default "" .CLOUD_INIT)}}

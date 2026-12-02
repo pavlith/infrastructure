@@ -1,0 +1,36 @@
+---
+- name: Проверить инструменты под пользователем разработки
+  become: false
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  environment:
+    PATH: "{{ development_path }}"
+  loop: >-
+    {{ [['git', '--version'], ['python3', '--version'], ['sudo', '-n', 'true']]
+    + ([['fish', '--version'], ['go', 'version'], ['node', '--version'],
+        ['npm', '--version'], ['pnpm', '--version'], ['bun', '--version'],
+        ['task', '--version']] if server_profile in ['dev', 'full'] else [])
+    + ([['codex', '--version']] if server_profile == 'full' else []) }}
+  changed_when: false
+
+- name: Проверить UFW
+  ansible.builtin.command: ufw status
+  register: verify_ufw
+  environment:
+    LC_ALL: C
+  changed_when: false
+  failed_when: >-
+    verify_ufw.rc != 0 or 'Status: active' not in verify_ufw.stdout
+
+- name: Проверить Docker, Caddy и плагины Docker
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [systemctl, is-active, docker]
+    - [systemctl, is-active, caddy]
+    - [docker, info]
+    - [docker, compose, version]
+    - [docker, buildx, version]
+    - [caddy, validate, --config, /etc/caddy/Caddyfile, --adapter, caddyfile]
+  changed_when: false
+  when: server_profile == 'full'

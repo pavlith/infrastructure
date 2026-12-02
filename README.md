@@ -6,11 +6,11 @@ Go Task запускает операции проекта. Timeweb Cloud CLI (`
 
 ## Требования
 
-- Go Task, Git и OpenSSH на управляющей машине.
+- Go Task, Git, OpenSSH и Cloud-init CLI на управляющей машине.
 - Ansible Core. Проверено с 2.22.1 и Python 3.14.8 из окружения pipx.
 - Bash 4.4+, `jq` и утилиты Ubuntu, включая `script` и `setsid` из util-linux для локальных проверок.
 - Timeweb CLI и 1Password CLI с настроенной интеграцией 1Password Desktop. Проверено с `twc` 2.15.5.
-- 1Password Desktop с SSH-agent на `~/.1password/agent.sock` для будущих SSH-подключений.
+- 1Password Desktop с SSH-agent на `~/.1password/agent.sock` для SSH-подключений.
 
 Команды Task можно запускать из Bash и Fish.
 
@@ -24,7 +24,9 @@ task doctor
 task check
 ```
 
-Проверки Ansible используют `inventory/hosts.example.yml` с группами `web` и `development` и адресами в домене `.invalid`. В playbook цель задаётся переменной `target` как имя хоста или группы. Проверка синтаксиса использует группу `web`. Реальный inventory следует хранить локально, например в исключённом из Git файле `inventory/hosts.local.yml`. Проверки Timeweb в `task check` используют заглушки и работают без сети и разблокировки 1Password.
+Офлайн-проверки используют пример inventory с адресами в домене `.invalid` и заглушки Timeweb. Для удалённой операции укажите игнорируемый локальный `INVENTORY` в каталоге `inventory/` и точный `TARGET` с именем хоста или группы.
+
+[Полный процесс развёртывания нового VPS и настройки Remote SSH](docs/DEPLOYMENT.md)
 
 Для просмотра ресурсов Timeweb запустите `task cloud:doctor`, затем `task cloud:auth` и `task cloud:list`. Настройка и полный список команд описаны в [руководстве по Timeweb](docs/TIMEWEB.md).
 
@@ -36,8 +38,12 @@ task check
 | `task doctor` | Проверить наличие инструментов в `PATH` |
 | `task versions` | Показать версии основных инструментов |
 | `task check` | Запустить локальные проверки Ansible и интеграции Timeweb |
-| `task ansible:syntax` | Проверить синтаксис playbook |
-| `task inventory:check` | Разобрать пример YAML inventory и показать дерево групп |
+| `task cloud-init:render`, `task cloud-init:check` | Подставить публичный ключ и проверить Cloud-init |
+| `task inventory:generate`, `task inventory:check` | Сформировать inventory по ID VPS и показать дерево групп |
+| `task ansible:syntax`, `task ansible:ping` | Проверить синтаксис playbook или SSH и удалённый Python |
+| `task provision:check`, `task provision` | Проверить профиль в check mode или применить его |
+| `task provision:base`, `task provision:dev`, `task provision:docker`, `task provision:caddy`, `task provision:codex` | Запустить выбранные роли через Ansible tags |
+| `task verify` | Проверить команды и сервисы выбранного профиля |
 | `task cloud:doctor`, `task cloud:check` | Проверить настройку Timeweb и работу интеграции локально |
 | `task cloud:auth`, `task cloud:list` | Проверить авторизацию и просмотреть серверы Timeweb |
 | `task cloud:regions`, `task cloud:template` | Получить доступные регионы и параметры указанного VPS |
@@ -46,15 +52,15 @@ task check
 ## Структура
 
 - `Taskfile.yml` и `tasks/` — общие команды и модули Ansible, inventory и Timeweb.
-- `ansible/` — конфигурация, базовый playbook, зависимости и описание будущих ролей.
+- `ansible/` — playbook, роли и проверка установленного окружения.
 - `inventory/` — пример групп серверов и общие переменные.
-- `cloud-init/` — правила размещения конфигураций первичной инициализации.
+- `cloud-init/` — шаблон первичной инициализации Ubuntu 26.04.
 - `scripts/` — запуск разрешённых команд `twc`, подбор конфигурации и локальные проверки.
 - `config/` — пример пользовательской конфигурации. Каталог `state/` создаётся при сохранении локальных планов.
 - `docs/` — [архитектура](docs/ARCHITECTURE.md), [безопасность](docs/SECURITY.md), [дорожная карта](docs/ROADMAP.md), [команды Timeweb](docs/TIMEWEB.md) и [создание VPS](docs/PROVISIONING.md).
 
 ## Статус
 
-Stage 03 завершён. Шаблон и планы проверены через API. Создание проверено локально с заглушками. Cloud-init и базовая настройка ОС запланированы на Stage 04, развёртывание нового VPS — на Stage 09.
+Stage 04–07 реализованы. Развёртывание на новом VPS и проверка работы инструментов и сервисов запланированы на Stage 08.
 
 [Руководство по VPS в Notion](https://app.notion.com/p/42a33c766bd3816ebacec06309c0df06) · [Timeweb Cloud CLI и автоматизация в Notion](https://app.notion.com/p/42a33c766bd38157ac20d1f2133a1512)

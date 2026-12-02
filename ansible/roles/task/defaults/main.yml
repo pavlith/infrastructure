@@ -1,0 +1,5 @@
+---
+task_version: "3.55.0"
+task_sha256:
+  amd64: 82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03
+  arm64: 6dadcfe592c04b1ac4cbb3175cf4388a61e01359ce699164a2ddf441a50d36db

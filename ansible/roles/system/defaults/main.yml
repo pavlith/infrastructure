@@ -1,0 +1,23 @@
+---
+system_timezone: UTC
+system_locale: en_US.UTF-8
+system_packages:
+  - ca-certificates
+  - curl
+  - wget
+  - git
+  - jq
+  - unzip
+  - xz-utils
+  - build-essential
+  - htop
+  - ripgrep
+  - fd-find
+  - fzf
+  - tree
+  - tmux
+  - locales
+  - procps
+  - acl
+system_lxd_enabled: false
+system_lxd_channel: "5.21/stable"

@@ -1,0 +1,87 @@
+---
+- name: Установить Docker из официального репозитория Ubuntu
+  when: not ansible_check_mode
+  block:
+    - name: Подготовить каталог ключей APT
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Скачать ключ подписи Docker
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: '0644'
+
+    - name: Подключить официальный репозиторий Docker
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/docker.sources
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          Types: deb
+          URIs: https://download.docker.com/linux/ubuntu
+          Suites: {{ ansible_facts.distribution_release }}
+          Components: stable
+          Architectures: {{ server_arch }}
+          Signed-By: /etc/apt/keyrings/docker.asc
+      register: docker_repository
+
+    - name: Установить Docker Engine, Compose и Buildx
+      ansible.builtin.apt:
+        name: "{{ docker_packages }}"
+        update_cache: true
+        cache_valid_time: "{{ 0 if docker_repository.changed else 3600 }}"
+        lock_timeout: 300
+        policy_rc_d: 101
+
+    - name: Подготовить каталог настроек Docker
+      ansible.builtin.file:
+        path: /etc/docker
+        state: directory
+        mode: '0755'
+
+    - name: Настроить ограничение размера журналов Docker
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/bin/dockerd --validate --config-file %s
+        content: |
+          {{ {'log-driver': 'json-file', 'log-opts': {
+            'max-size': docker_log_max_size | string, 'max-file': docker_log_max_files | string
+          }} | to_nice_json }}
+      notify: Перезапустить Docker
+
+    - name: Запустить Docker и включить автозапуск
+      ansible.builtin.systemd_service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Применить настройки Docker
+      ansible.builtin.meta: flush_handlers
+
+    - name: Прочитать участников группы Docker
+      ansible.builtin.getent:
+        database: group
+        key: docker
+
+    - name: Разрешить пользователю доступ к сокету Docker
+      ansible.builtin.user:
+        name: "{{ development_user }}"
+        groups: docker
+        append: true
+      when: docker_user_in_group
+
+    - name: Исключить пользователя из группы Docker
+      ansible.builtin.command:
+        argv: [gpasswd, --delete, "{{ development_user }}", docker]
+      when:
+        - not docker_user_in_group
+        - development_user in ansible_facts.getent_group.docker[2].split(',')

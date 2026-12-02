@@ -1,0 +1,79 @@
+---
+- name: Открыть новое SSH-подключение перед настройкой защиты
+  ansible.builtin.meta: reset_connection
+  when: not ansible_check_mode
+
+- name: Подтвердить sudo через SSH под пользователем разработки
+  become: false
+  ansible.builtin.command: sudo -n id -u
+  register: security_sudo
+  changed_when: false
+  failed_when: security_sudo.rc != 0 or security_sudo.stdout != '0'
+  when: not ansible_check_mode
+
+- name: Установить UFW и unattended-upgrades
+  ansible.builtin.apt:
+    name: [ufw, unattended-upgrades]
+    lock_timeout: 300
+
+- name: Настроить автоматические обновления безопасности
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/52infrastructure-periodic
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "false";
+      #clear Unattended-Upgrade::Allowed-Origins;
+      #clear Unattended-Upgrade::Origins-Pattern;
+      Unattended-Upgrade::Allowed-Origins {
+        "${distro_id}:${distro_codename}-security";
+        "${distro_id}ESMApps:${distro_codename}-apps-security";
+        "${distro_id}ESM:${distro_codename}-infra-security";
+      };
+
+- name: Настроить файрвол после проверки доступа
+  when: not ansible_check_mode
+  block:
+    - name: Прочитать порт текущего SSH-подключения
+      become: false
+      ansible.builtin.command: printenv SSH_CONNECTION
+      register: security_connection
+      changed_when: false
+
+    - name: Разрешить текущий порт SSH и выставить правила веб-профиля
+      ansible.builtin.import_tasks: firewall.yml
+      vars:
+        security_ssh_port: "{{ security_connection.stdout.split()[3] }}"
+        security_manage_ssh_rule: true
+
+    - name: Прочитать состояние UFW
+      ansible.builtin.command: ufw status
+      register: security_ufw_status
+      environment:
+        LC_ALL: C
+      changed_when: false
+
+    - name: Включить UFW после добавления правила SSH
+      ansible.builtin.command: ufw --force enable
+      when: "'Status: active' not in security_ufw_status.stdout"
+
+- name: Ограничить SSH после подтверждения ключа и sudo
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/00-infrastructure.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/sbin/sshd -t -f %s
+    content: |
+      PubkeyAuthentication yes
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+  notify: Перезагрузить конфигурацию SSH
+  when: security_harden_ssh
+
+- name: Применить настройки SSH до установки остальных компонентов
+  ansible.builtin.meta: flush_handlers

@@ -13,7 +13,7 @@ tasks:
     cmds:
       - |
         missing=0
-        for tool in task bash twc op jq git ssh ansible ansible-playbook ansible-inventory; do
+        for tool in task bash twc op jq git ssh cloud-init ansible ansible-playbook ansible-inventory; do
           if command -v "$tool" >/dev/null 2>&1; then
             printf '%s: OK\n' "$tool"
           else
@@ -39,4 +39,5 @@ tasks:
     cmds:
       - task: inventory:check
       - task: ansible:syntax
+      - task: cloud-init:check
       - task: cloud:check

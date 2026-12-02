@@ -2,12 +2,9 @@
 
 - [x] Stage 01 — Foundation.
 - [x] Stage 02 — Timeweb Cloud CLI Integration.
-- [x] Stage 03 — VPS Provisioning & Configuration Templates. Реальные каталоги и планы проверены. Отправка запроса создания проверена с заглушками.
-- [ ] Stage 04 — Cloud-init & Ansible Base System.
-- [ ] Stage 05 — Development Environment.
-- [ ] Stage 06 — Docker, Caddy & DNS.
-- [ ] Stage 07 — Codex CLI & Remote SSH.
-- [ ] Stage 08 — Monitoring, Updates & Backups.
-- [ ] Stage 09 — New VPS Deployment & Verification.
+- [x] Stage 03 — VPS Provisioning & Templates. Каталоги и планы проверены по API, запрос создания проверен с заглушками.
+- [x] Stage 04–07 — Complete Server Environment. Реализованы Cloud-init, профили Ansible, инструменты разработки, Docker, Caddy, Codex и подготовка к Remote SSH.
+- [ ] Stage 08 — New VPS Deployment & Verification. Создание отдельного VPS, фактические установки, проверка сервисов, идемпотентности и подключения.
+- [ ] Stage 09 — Monitoring, Backups & Optimization.
 
-Развёртывание выполняется на новом VPS. LXD остаётся опциональным компонентом.
+[Последовательность развёртывания нового VPS](DEPLOYMENT.md)

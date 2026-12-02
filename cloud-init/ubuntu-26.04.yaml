@@ -1,0 +1,18 @@
+#cloud-config
+users:
+  - name: ubuntu
+    gecos: Ubuntu
+    groups: [adm, sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+
+disable_root: false
+package_update: false
+package_upgrade: false
+packages:
+  - python3
+  - python3-apt
+package_reboot_if_required: false

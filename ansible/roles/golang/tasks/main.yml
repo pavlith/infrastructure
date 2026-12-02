@@ -1,0 +1,49 @@
+---
+- name: Установить официальный Go
+  when: not ansible_check_mode
+  vars:
+    tool_archive: 'go{{ golang_version }}.linux-{{ server_arch }}.tar.gz'
+    tool_dir: /opt/go-{{ golang_version }}
+    tool_cache: /var/cache/infrastructure
+  block:
+    - name: Проверить завершённую распаковку Go
+      ansible.builtin.stat:
+        path: "{{ tool_dir }}/.installed"
+      register: golang_installed
+
+    - name: Скачать и распаковать Go
+      when: not golang_installed.stat.exists
+      block:
+        - name: Подготовить каталоги для Go
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+          loop: ["{{ tool_dir }}", "{{ tool_cache }}"]
+
+        - name: Скачать архив Go
+          ansible.builtin.get_url:
+            url: "https://go.dev/dl/{{ tool_archive }}"
+            dest: "{{ tool_cache }}/golang-{{ golang_version }}-{{ tool_archive }}"
+            checksum: "sha256:{{ golang_sha256[server_arch] }}"
+            mode: '0644'
+
+        - name: Распаковать архив Go
+          ansible.builtin.unarchive:
+            src: "{{ tool_cache }}/golang-{{ golang_version }}-{{ tool_archive }}"
+            dest: "{{ tool_dir }}"
+            remote_src: true
+            extra_opts: [--strip-components=1]
+
+        - name: Отметить завершённую распаковку Go
+          ansible.builtin.copy:
+            dest: "{{ tool_dir }}/.installed"
+            content: ""
+            mode: '0644'
+
+    - name: Добавить Go в системный PATH
+      ansible.builtin.file:
+        src: "{{ tool_dir }}/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop: [go, gofmt]

@@ -1,0 +1,44 @@
+version: '3'
+
+tasks:
+  check:
+    desc: Выполнить пробный запуск выбранного профиля Ansible
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: check}
+
+  apply:
+    desc: Применить профиль Ansible к выбранной цели
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: full}
+
+  base:
+    desc: Настроить базовую ОС и безопасность
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: base}
+
+  dev:
+    desc: Установить инструменты разработки
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: dev}
+
+  docker:
+    desc: Настроить Docker
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: docker}
+
+  caddy:
+    desc: Настроить Caddy и правила для веб-портов
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: caddy}
+
+  codex:
+    desc: Установить Codex CLI и необходимые пользовательские инструменты
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: codex}

@@ -1,0 +1,4 @@
+---
+caddy_package: caddy
+caddy_sites_dir: /etc/caddy/sites.d
+caddy_sites: {}

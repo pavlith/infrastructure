@@ -8,3 +8,17 @@ tasks:
       ANSIBLE_CONFIG: '{{.ROOT_DIR}}/ansible/ansible.cfg'
     cmds:
       - ansible-playbook --syntax-check -i inventory/hosts.example.yml -e target=web ansible/playbook.yml
+
+  ping:
+    desc: Проверить SSH и Python на выбранной цели
+    cmds:
+      - task: run
+        vars: {OPERATION: ping}
+
+  run:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - >-
+        bash scripts/ansible-run.sh {{shellQuote .OPERATION}}
+        {{shellQuote (default "" .INVENTORY)}} {{shellQuote (default "" .TARGET)}}

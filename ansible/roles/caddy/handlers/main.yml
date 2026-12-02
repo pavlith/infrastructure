@@ -1,0 +1,12 @@
+---
+- name: Проверить конфигурацию Caddy с правами сервиса
+  become_user: caddy
+  ansible.builtin.command: caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  changed_when: false
+  listen: Перезагрузить конфигурацию Caddy
+
+- name: Применить настройки Caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: reloaded
+  listen: Перезагрузить конфигурацию Caddy

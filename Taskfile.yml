@@ -7,8 +7,21 @@ includes:
   ansible: ./tasks/ansible.yml
   inventory: ./tasks/inventory.yml
   cloud: ./tasks/timeweb.yml
+  cloud-init: ./tasks/cloud-init.yml
+  provision: ./tasks/provision.yml
 
 tasks:
   default:
     cmds:
       - task: help
+
+  provision:
+    desc: Применить профиль Ansible к выбранной цели
+    cmds:
+      - task: provision:apply
+
+  verify:
+    desc: Проверить инструменты и сервисы выбранного профиля
+    cmds:
+      - task: ansible:run
+        vars: {OPERATION: verify}

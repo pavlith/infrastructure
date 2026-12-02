@@ -1,0 +1,100 @@
+---
+- name: Установить и настроить Caddy
+  when: not ansible_check_mode
+  block:
+    - name: Подготовить каталог ключей APT
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Скачать ключ подписи Caddy
+      ansible.builtin.get_url:
+        url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+        dest: /etc/apt/keyrings/caddy-stable.asc
+        mode: '0644'
+
+    - name: Подключить официальный стабильный репозиторий Caddy
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/caddy-stable.sources
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          Types: deb
+          URIs: https://dl.cloudsmith.io/public/caddy/stable/deb/debian
+          Suites: any-version
+          Components: main
+          Signed-By: /etc/apt/keyrings/caddy-stable.asc
+      register: caddy_repository
+
+    - name: Установить Caddy
+      ansible.builtin.apt:
+        name: "{{ caddy_package }}"
+        update_cache: true
+        cache_valid_time: "{{ 0 if caddy_repository.changed else 3600 }}"
+        lock_timeout: 300
+        policy_rc_d: 101
+
+    - name: Подготовить каталог сайтов
+      ansible.builtin.file:
+        path: "{{ caddy_sites_dir }}"
+        state: directory
+        owner: root
+        group: caddy
+        mode: '0755'
+
+    - name: Найти ранее созданные Ansible конфигурации сайтов
+      ansible.builtin.find:
+        paths: "{{ caddy_sites_dir }}"
+        patterns: 'infrastructure-*.caddy'
+      register: caddy_previous_sites
+
+    - name: Проверить имена конфигураций сайтов
+      ansible.builtin.assert:
+        that: item is match('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')
+      loop: "{{ caddy_sites.keys() | list }}"
+
+    - name: Удалить устаревшие управляемые конфигурации
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ caddy_previous_sites.files }}"
+      when: >-
+        not security_web_enabled or
+        (item.path | basename | regex_replace('^infrastructure-|[.]caddy$', '')) not in caddy_sites
+      notify: Перезагрузить конфигурацию Caddy
+
+    - name: Установить конфигурации сайтов
+      ansible.builtin.copy:
+        dest: "{{ caddy_sites_dir }}/infrastructure-{{ item.key }}.caddy"
+        content: "{{ item.value }}"
+        owner: root
+        group: caddy
+        mode: '0644'
+      loop: "{{ caddy_sites | dict2items }}"
+      when: security_web_enabled
+      notify: Перезагрузить конфигурацию Caddy
+
+    - name: Установить основной Caddyfile
+      ansible.builtin.template:
+        src: Caddyfile.j2
+        dest: /etc/caddy/Caddyfile
+        owner: root
+        group: caddy
+        mode: '0644'
+        validate: /usr/bin/caddy validate --config %s --adapter caddyfile
+      notify: Перезагрузить конфигурацию Caddy
+
+    - name: Проверить конфигурацию Caddy перед запуском
+      become_user: caddy
+      ansible.builtin.command: caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      changed_when: false
+
+    - name: Запустить Caddy и включить автозапуск
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: started
+        enabled: true

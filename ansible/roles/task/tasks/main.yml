@@ -1,0 +1,48 @@
+---
+- name: Установить официальный Go Task
+  when: not ansible_check_mode
+  vars:
+    tool_archive: 'task_linux_{{ server_arch }}.tar.gz'
+    tool_dir: /opt/task-{{ task_version }}
+    tool_cache: /var/cache/infrastructure
+  block:
+    - name: Проверить завершённую распаковку Go Task
+      ansible.builtin.stat:
+        path: "{{ tool_dir }}/.installed"
+      register: task_installed
+
+    - name: Скачать и распаковать Go Task
+      when: not task_installed.stat.exists
+      block:
+        - name: Подготовить каталоги для Go Task
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: directory
+            mode: '0755'
+          loop: ["{{ tool_dir }}", "{{ tool_cache }}"]
+
+        - name: Скачать архив Go Task
+          ansible.builtin.get_url:
+            url: "https://github.com/go-task/task/releases/download/v{{ task_version }}/{{ tool_archive }}"
+            dest: "{{ tool_cache }}/task-{{ task_version }}-{{ tool_archive }}"
+            checksum: "sha256:{{ task_sha256[server_arch] }}"
+            mode: '0644'
+
+        - name: Распаковать архив Go Task
+          ansible.builtin.unarchive:
+            src: "{{ tool_cache }}/task-{{ task_version }}-{{ tool_archive }}"
+            dest: "{{ tool_dir }}"
+            remote_src: true
+
+        - name: Отметить завершённую распаковку Go Task
+          ansible.builtin.copy:
+            dest: "{{ tool_dir }}/.installed"
+            content: ""
+            mode: '0644'
+
+    - name: Добавить Go Task в системный PATH
+      ansible.builtin.file:
+        src: "{{ tool_dir }}/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop: [task]

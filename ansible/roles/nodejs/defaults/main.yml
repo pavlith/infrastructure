@@ -1,0 +1,7 @@
+---
+nodejs_version: "26.14.0"
+nodejs_sha256:
+  amd64: 9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1
+  arm64: 99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b
+nodejs_pnpm_version: "12.25.1"
+nodejs_bun_version: "1.4.5"

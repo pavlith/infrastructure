@@ -1,0 +1,28 @@
+---
+- name: Установить Fish
+  ansible.builtin.apt:
+    name: fish
+    lock_timeout: 300
+
+- name: Создать каталог настроек Fish
+  ansible.builtin.file:
+    path: "{{ development_home }}/.config/fish/{{ item }}"
+    state: directory
+    owner: "{{ development_user }}"
+    mode: '0755'
+  loop: ['', conf.d]
+  when: not ansible_check_mode
+
+- name: Настроить PATH и сокращения Fish
+  ansible.builtin.template:
+    src: infrastructure.fish.j2
+    dest: "{{ development_home }}/.config/fish/conf.d/infrastructure.fish"
+    owner: "{{ development_user }}"
+    mode: '0644'
+  when: not ansible_check_mode
+
+- name: Выбрать Fish как login shell
+  ansible.builtin.user:
+    name: "{{ development_user }}"
+    shell: "{{ fish_shell }}"
+  when: not ansible_check_mode
