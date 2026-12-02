@@ -55,7 +55,7 @@
     - name: Проверить имена конфигураций сайтов
       ansible.builtin.assert:
         that: item is match('^[a-zA-Z0-9][a-zA-Z0-9_-]*$')
-      loop: "{{ caddy_sites.keys() | list }}"
+      loop: "{{ caddy_managed_sites.keys() | list }}"
 
     - name: Удалить устаревшие управляемые конфигурации
       ansible.builtin.file:
@@ -64,7 +64,7 @@
       loop: "{{ caddy_previous_sites.files }}"
       when: >-
         not security_web_enabled or
-        (item.path | basename | regex_replace('^infrastructure-|[.]caddy$', '')) not in caddy_sites
+        (item.path | basename | regex_replace('^infrastructure-|[.]caddy$', '')) not in caddy_managed_sites
       notify: Перезагрузить конфигурацию Caddy
 
     - name: Установить конфигурации сайтов
@@ -74,7 +74,7 @@
         owner: root
         group: caddy
         mode: '0644'
-      loop: "{{ caddy_sites | dict2items }}"
+      loop: "{{ caddy_managed_sites | dict2items }}"
       when: security_web_enabled
       notify: Перезагрузить конфигурацию Caddy
 

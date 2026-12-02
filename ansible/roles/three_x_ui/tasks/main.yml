@@ -1,0 +1,161 @@
+---
+- name: Проверить параметры 3X-UI
+  ansible.builtin.assert:
+    that:
+      - security_web_enabled
+      - three_x_ui_version is match('^v[0-9]+[.][0-9]+[.][0-9]+$')
+      - three_x_ui_panel_domain is match('^[a-z0-9-]+([.][a-z0-9-]+)+$')
+      - three_x_ui_client_domain is match('^[a-z0-9-]+([.][a-z0-9-]+)+$')
+      - three_x_ui_panel_domain != three_x_ui_client_domain
+      - three_x_ui_ws_path is match('^/[a-zA-Z0-9_-]+$')
+      - three_x_ui_panel_port | int in range(1024, 65536)
+      - three_x_ui_xray_port | int in range(1024, 65536)
+      - three_x_ui_xray_port | int != three_x_ui_panel_port | int
+      - three_x_ui_data_dir is match('^/opt/[a-zA-Z0-9_-]+$')
+
+- name: Развернуть 3X-UI на выбранном VPS
+  when: not ansible_check_mode
+  block:
+    - name: Проверить версию Docker Engine
+      ansible.builtin.command:
+        argv: [docker, version, --format, "{{ '{{.Server.Version}}' }}"]
+      register: three_x_ui_docker
+      changed_when: false
+
+    - name: Проверить безопасность публикации портов на loopback
+      ansible.builtin.assert:
+        that: three_x_ui_docker.stdout is version('28.0.0', '>=')
+        fail_msg: Для публикации на loopback требуется Docker Engine 28.0.0 или новее.
+
+    - name: Проверить Docker Compose
+      ansible.builtin.command: docker compose version --short
+      changed_when: false
+
+    - name: Создать каталоги 3X-UI
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop:
+        - "{{ three_x_ui_data_dir }}"
+        - "{{ three_x_ui_data_dir }}/db"
+        - "{{ three_x_ui_data_dir }}/backup"
+
+    - name: Установить вспомогательную программу 3X-UI
+      ansible.builtin.copy:
+        src: manage.py
+        dest: "{{ three_x_ui_data_dir }}/manage.py"
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: Установить Compose-конфигурацию
+      ansible.builtin.template:
+        src: compose.yml.j2
+        dest: "{{ three_x_ui_data_dir }}/compose.yml"
+        owner: root
+        group: root
+        mode: '0600'
+        validate: docker compose -f %s config -q
+
+    - name: Проверить состояние инициализации
+      ansible.builtin.command:
+        argv: [python3, manage.py, phase]
+        chdir: "{{ three_x_ui_data_dir }}"
+      register: three_x_ui_phase
+      changed_when: false
+
+    - name: Получить начальную конфигурацию из защищённого локального состояния
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ role_path }}/files/manage.py"
+          - generate
+          - "{{ three_x_ui_state_dir }}/{{ inventory_hostname }}.json"
+          - "{{ three_x_ui_panel_domain }}"
+          - "{{ three_x_ui_client_domain }}"
+          - "{{ three_x_ui_panel_port }}"
+          - "{{ three_x_ui_xray_port }}"
+          - "{{ three_x_ui_ws_path }}"
+          - "{{ three_x_ui_bridge_gateway }}"
+      delegate_to: localhost
+      become: false
+      register: three_x_ui_seed
+      changed_when: false
+      no_log: true
+      when: three_x_ui_phase.stdout != 'ready'
+
+    - name: Инициализировать учётную запись официальным CLI до запуска панели
+      ansible.builtin.command:
+        argv: [python3, manage.py, prepare]
+        chdir: "{{ three_x_ui_data_dir }}"
+        stdin: "{{ three_x_ui_seed.stdout }}"
+      register: three_x_ui_prepare
+      changed_when: "'changed' in three_x_ui_prepare.stdout"
+      failed_when: false
+      no_log: true
+      when: three_x_ui_phase.stdout != 'ready'
+
+    - name: Подтвердить готовность учётной записи
+      ansible.builtin.assert:
+        that: three_x_ui_prepare.rc == 0
+        fail_msg: "Ошибка инициализации 3X-UI ({{ three_x_ui_prepare.stderr }})."
+      when: three_x_ui_phase.stdout != 'ready'
+
+    - name: Запустить 3X-UI и дождаться проверки контейнера
+      ansible.builtin.command:
+        argv: [docker, compose, up, --detach, --wait, --wait-timeout, "150"]
+        chdir: "{{ three_x_ui_data_dir }}"
+      environment:
+        COMPOSE_PROGRESS: plain
+      register: three_x_ui_compose
+      changed_when: three_x_ui_compose.stderr is search('Created|Started|Recreated|Pulled')
+
+    - name: Настроить панель, inbound и Host через API 3X-UI
+      ansible.builtin.command:
+        argv: [python3, manage.py, configure]
+        chdir: "{{ three_x_ui_data_dir }}"
+        stdin: "{{ three_x_ui_seed.stdout }}"
+      register: three_x_ui_configure
+      changed_when: "'changed' in three_x_ui_configure.stdout"
+      failed_when: false
+      no_log: true
+      when: three_x_ui_phase.stdout != 'ready'
+      notify: Перезапустить инициализированную панель 3X-UI
+
+    - name: Подтвердить применение настроек 3X-UI
+      ansible.builtin.assert:
+        that: three_x_ui_configure.rc == 0
+        fail_msg: "Ошибка настройки 3X-UI ({{ three_x_ui_configure.stderr }})."
+      when: three_x_ui_phase.stdout != 'ready'
+
+    - name: Применить настройки панели до публикации Caddy
+      ansible.builtin.meta: flush_handlers
+
+    - name: Проверить панель и WebSocket на loopback
+      ansible.builtin.command:
+        argv:
+          - python3
+          - manage.py
+          - loopback
+          - "{{ three_x_ui_panel_domain }}"
+          - "{{ three_x_ui_client_domain }}"
+          - "{{ three_x_ui_panel_port }}"
+          - "{{ three_x_ui_xray_port }}"
+          - "{{ three_x_ui_ws_path }}"
+        chdir: "{{ three_x_ui_data_dir }}"
+      changed_when: false
+      register: three_x_ui_loopback
+      retries: 15
+      delay: 2
+      until: three_x_ui_loopback.rc == 0
+
+    - name: Зафиксировать завершённую инициализацию 3X-UI
+      ansible.builtin.command:
+        argv: [python3, manage.py, finish]
+        chdir: "{{ three_x_ui_data_dir }}"
+      register: three_x_ui_finish
+      changed_when: three_x_ui_finish.stdout == 'changed'
+      when: three_x_ui_phase.stdout != 'ready'

@@ -1,0 +1,6 @@
+---
+- name: Перезапустить инициализированную панель 3X-UI
+  ansible.builtin.command:
+    argv: [docker, compose, restart, 3xui]
+    chdir: "{{ three_x_ui_data_dir }}"
+  changed_when: true

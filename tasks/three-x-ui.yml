@@ -1,0 +1,20 @@
+version: '3'
+
+tasks:
+  status:
+    desc: Показать состояние 3X-UI, Xray, Caddy и UFW
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: three_x_ui_status}
+
+  verify:
+    desc: Проверить loopback, публичный TLS и WebSocket
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: three_x_ui_verify}
+
+  backup:
+    desc: Сделать согласованный снимок базы 3X-UI на VPS
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: three_x_ui_backup}

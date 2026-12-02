@@ -1,5 +1,10 @@
 {
     admin localhost:2019
+{% if not caddy_http3_enabled %}
+    servers {
+        protocols h1 h2
+    }
+{% endif %}
 }
 {% if security_web_enabled %}
 import {{ caddy_sites_dir }}/*.caddy

@@ -1,0 +1,44 @@
+---
+three_x_ui_enabled: false
+three_x_ui_version: ""
+three_x_ui_panel_domain: ""
+three_x_ui_client_domain: ""
+three_x_ui_panel_port: 2053
+three_x_ui_xray_port: 10000
+three_x_ui_ws_path: /vless-ws
+three_x_ui_data_dir: /opt/3x-ui
+three_x_ui_bridge_subnet: 172.30.39.0/29
+three_x_ui_bridge_gateway: 172.30.39.1
+three_x_ui_state_dir: "{{ playbook_dir }}/../state/3x-ui"
+
+three_x_ui_caddy_sites:
+  three-x-ui-panel: |
+    {{ three_x_ui_panel_domain }} {
+        header Strict-Transport-Security "max-age=31536000"
+        reverse_proxy 127.0.0.1:{{ three_x_ui_panel_port }} {
+            header_up X-Real-IP {remote_host}
+            header_down Set-Cookie "^(3x-ui=.*)$" "$1; Secure"
+        }
+    }
+    http://{{ three_x_ui_panel_domain }} {
+        respond 404
+    }
+  three-x-ui-client: |
+    {{ three_x_ui_client_domain }} {
+        @tunnel {
+            path {{ three_x_ui_ws_path }}
+            method GET
+            header Upgrade websocket
+        }
+        handle @tunnel {
+            reverse_proxy 127.0.0.1:{{ three_x_ui_xray_port }} {
+                header_up X-Real-IP {remote_host}
+            }
+        }
+        handle {
+            respond 404
+        }
+    }
+    http://{{ three_x_ui_client_domain }} {
+        respond 404
+    }

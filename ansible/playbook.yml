@@ -21,7 +21,7 @@
     - role: system
       tags: [base, system]
     - role: security
-      tags: [base, security, caddy]
+      tags: [base, security, caddy, three_x_ui]
     - role: workspace
       tags: [base, dev, codex, workspace]
     - role: fish
@@ -42,9 +42,14 @@
     - role: docker
       tags: [docker]
       when: server_profile == 'full' or 'docker' in ansible_run_tags
+    - role: three_x_ui
+      tags: [three_x_ui]
+      when: three_x_ui_enabled
     - role: caddy
-      tags: [caddy]
-      when: server_profile == 'full' or 'caddy' in ansible_run_tags
+      tags: [caddy, three_x_ui]
+      when: >-
+        (server_profile == 'full' and 'three_x_ui' not in ansible_run_tags) or
+        'caddy' in ansible_run_tags or three_x_ui_enabled
     - role: codex
       tags: [codex]
       when: server_profile == 'full' or 'codex' in ansible_run_tags
@@ -53,3 +58,7 @@
     - name: Проверить установленный профиль
       ansible.builtin.import_tasks: verify.yml
       tags: [never, verify]
+
+    - name: Выполнить операцию 3X-UI
+      ansible.builtin.import_tasks: roles/three_x_ui/tasks/operations.yml
+      tags: [never]

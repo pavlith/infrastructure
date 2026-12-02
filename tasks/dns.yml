@@ -1,0 +1,34 @@
+version: '3'
+
+tasks:
+  list:
+    desc: Показать DNS-записи Timeweb и делегированные NS
+    cmds:
+      - task: run
+        vars: {OPERATION: list}
+
+  plan:
+    desc: Сверить записи cp и v с публичным IPv4 выбранного VPS
+    cmds:
+      - task: run
+        vars: {OPERATION: plan}
+
+  apply:
+    desc: Применить план DNS для cp и v
+    cmds:
+      - task: run
+        vars: {OPERATION: apply}
+
+  verify:
+    desc: Проверить DNS Timeweb, авторитетные и публичные резолверы
+    cmds:
+      - task: run
+        vars: {OPERATION: verify}
+
+  run:
+    internal: true
+    dir: '{{.ROOT_DIR}}'
+    cmds:
+      - >-
+        bash scripts/timeweb-dns.sh {{shellQuote .OPERATION}}
+        {{shellQuote (default "" .DOMAIN)}} {{shellQuote (default "" .SERVER_ID)}}

@@ -42,3 +42,9 @@ tasks:
     cmds:
       - task: :ansible:run
         vars: {OPERATION: codex}
+
+  3x-ui:
+    desc: Развернуть 3X-UI, Caddy и правила веб-доступа
+    cmds:
+      - task: :ansible:run
+        vars: {OPERATION: three_x_ui}

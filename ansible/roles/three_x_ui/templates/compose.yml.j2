@@ -1,0 +1,33 @@
+name: three-x-ui
+services:
+  3xui:
+    image: ghcr.io/mhsanaei/3x-ui:{{ three_x_ui_version }}
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      TZ: "{{ system_timezone }}"
+      XUI_ENABLE_FAIL2BAN: "false"
+      XUI_PORT: "{{ three_x_ui_panel_port }}"
+    volumes:
+      - ./db:/etc/x-ui
+    ports:
+      - "127.0.0.1:{{ three_x_ui_panel_port }}:{{ three_x_ui_panel_port }}/tcp"
+      - "127.0.0.1:{{ three_x_ui_xray_port }}:{{ three_x_ui_xray_port }}/tcp"
+    healthcheck:
+      test: ["CMD", "curl", "--max-time", "3", "-sS", "-o", "/dev/null", "http://127.0.0.1:{{ three_x_ui_panel_port }}/"]
+      interval: 10s
+      timeout: 4s
+      start_period: 30s
+      retries: 5
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "{{ three_x_ui_bridge_subnet }}"
+          gateway: "{{ three_x_ui_bridge_gateway }}"

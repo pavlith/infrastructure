@@ -2,3 +2,5 @@
 caddy_package: caddy
 caddy_sites_dir: /etc/caddy/sites.d
 caddy_sites: {}
+caddy_managed_sites: "{{ caddy_sites | combine(three_x_ui_caddy_sites if three_x_ui_enabled else {}) }}"
+caddy_http3_enabled: "{{ not three_x_ui_enabled }}"

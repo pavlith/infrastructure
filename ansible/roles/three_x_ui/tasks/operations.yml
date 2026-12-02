@@ -1,0 +1,72 @@
+---
+- name: Проверить, что 3X-UI включён для выбранной цели
+  ansible.builtin.assert:
+    that: three_x_ui_enabled
+  tags: [three_x_ui_status, three_x_ui_verify, three_x_ui_backup]
+
+- name: Получить состояние и версии служб
+  ansible.builtin.command: "{{ item }}"
+  args:
+    chdir: "{{ three_x_ui_data_dir }}"
+  loop:
+    - docker compose ps
+    - docker compose exec -T 3xui /app/x-ui -v
+    - docker compose exec -T 3xui /app/bin/xray-linux-{{ server_arch }} version
+    - systemctl is-active caddy
+    - ufw status
+  register: three_x_ui_status
+  changed_when: false
+  tags: [three_x_ui_status]
+
+- name: Показать состояние и версии служб
+  ansible.builtin.debug:
+    msg: "{{ three_x_ui_status.results | map(attribute='stdout_lines') | list }}"
+  tags: [three_x_ui_status]
+
+- name: Проверить локальный прокси и панель
+  ansible.builtin.command:
+    argv:
+      - python3
+      - manage.py
+      - loopback
+      - "{{ three_x_ui_panel_domain }}"
+      - "{{ three_x_ui_client_domain }}"
+      - "{{ three_x_ui_panel_port }}"
+      - "{{ three_x_ui_xray_port }}"
+      - "{{ three_x_ui_ws_path }}"
+    chdir: "{{ three_x_ui_data_dir }}"
+  changed_when: false
+  tags: [three_x_ui_verify]
+
+- name: Проверить публичный TLS и маршрутизацию с управляющего компьютера
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/roles/three_x_ui/files/manage.py"
+      - probe
+      - "{{ three_x_ui_panel_domain }}"
+      - "{{ three_x_ui_client_domain }}"
+      - "{{ three_x_ui_ws_path }}"
+  delegate_to: localhost
+  become: false
+  register: three_x_ui_public
+  changed_when: false
+  tags: [three_x_ui_verify]
+
+- name: Показать результат публичной проверки
+  ansible.builtin.debug:
+    var: three_x_ui_public.stdout
+  tags: [three_x_ui_verify]
+
+- name: Создать согласованную резервную копию SQLite
+  ansible.builtin.command:
+    argv: [python3, manage.py, backup]
+    chdir: "{{ three_x_ui_data_dir }}"
+  register: three_x_ui_backup
+  changed_when: true
+  tags: [three_x_ui_backup]
+
+- name: Показать расположение резервной копии на VPS
+  ansible.builtin.debug:
+    msg: "{{ three_x_ui_data_dir }}/{{ three_x_ui_backup.stdout }}"
+  tags: [three_x_ui_backup]

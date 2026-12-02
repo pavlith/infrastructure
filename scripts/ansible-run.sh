@@ -34,7 +34,7 @@ case "$operation" in
   ping) exec ansible "$target" -i "$inventory" -m ansible.builtin.ping ;;
   check) args+=(--check) ;;
   full) ;;
-  base|dev|docker|caddy|codex|verify) args+=(--tags "$operation") ;;
+  base|dev|docker|caddy|codex|verify|three_x_ui|three_x_ui_status|three_x_ui_verify|three_x_ui_backup) args+=(--tags "$operation") ;;
   *) exit 2 ;;
 esac
 exec ansible-playbook "${args[@]}" ansible/playbook.yml
