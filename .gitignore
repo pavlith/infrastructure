@@ -4,6 +4,8 @@
 !/inventory/group_vars/
 /inventory/group_vars/*
 !/inventory/group_vars/all.yml
+/config/*
+!/config/server.example.json
 
 # Секреты и локальные настройки.
 .env
@@ -30,6 +32,8 @@ secrets/
 .cache/
 __pycache__/
 state/
+*-plan.json
+*.plan.json
 *.state
 *.state.*
 logs/

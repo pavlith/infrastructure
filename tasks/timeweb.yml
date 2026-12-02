@@ -2,6 +2,10 @@ version: '3'
 
 silent: true
 
+vars:
+  # Системный HOSTNAME не задаёт имя внутри нового VPS.
+  HOSTNAME: ''
+
 tasks:
   doctor:
     desc: Проверить локальную настройку Timeweb CLI и 1Password
@@ -31,12 +35,37 @@ tasks:
   presets:
     desc: Показать готовые тарифные конфигурации
     cmds:
-      - bash scripts/timeweb.sh presets
+      - '{{if hasKey . "REGION"}}bash scripts/timeweb-provision.sh presets {{shellQuote .REGION}}{{else}}bash scripts/timeweb.sh presets{{end}}'
 
   configurators:
     desc: Показать доступные конфигураторы серверов
     cmds:
-      - bash scripts/timeweb.sh configurators
+      - '{{if hasKey . "REGION"}}bash scripts/timeweb-provision.sh configurators {{shellQuote .REGION}}{{else}}bash scripts/timeweb.sh configurators{{end}}'
+
+  regions:
+    desc: Показать регионы из каталога Timeweb
+    cmds:
+      - bash scripts/timeweb-provision.sh regions
+
+  template:
+    desc: Получить конфигурацию VPS по SOURCE_ID
+    cmds:
+      - bash scripts/timeweb-provision.sh template {{shellQuote (default "" .SOURCE_ID)}}
+
+  plan:
+    desc: Сформировать локальный план создания нового VPS
+    cmds:
+      - >-
+        bash scripts/timeweb-provision.sh plan {{shellQuote (default "state/server-plan.json" .PLAN)}}
+        {{range $key := list "CONFIG" "SOURCE_ID" "NAME" "HOSTNAME" "REGION" "CPU" "RAM" "DISK" "PRESET_ID" "CONFIGURATOR_ID" "SSH_KEY_ID" "PROJECT_ID" "CLOUD_INIT"}}
+        {{if and (hasKey $ $key) (or (ne $key "HOSTNAME") (get $ $key))}}{{shellQuote (printf "%s=%v" $key (get $ $key))}}{{end}}
+        {{end}}
+
+  create:
+    desc: Создать VPS по проверенному плану с интерактивным подтверждением
+    interactive: true
+    cmds:
+      - bash scripts/timeweb-provision.sh create {{shellQuote (default "state/server-plan.json" .PLAN)}}
 
   keys:
     desc: Показать SSH-ключи Timeweb Cloud и их привязки
