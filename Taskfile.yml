@@ -6,6 +6,7 @@ includes:
     flatten: true
   ansible: ./tasks/ansible.yml
   inventory: ./tasks/inventory.yml
+  cloud: ./tasks/timeweb.yml
 
 tasks:
   default:

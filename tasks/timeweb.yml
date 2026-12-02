@@ -1,0 +1,59 @@
+version: '3'
+
+silent: true
+
+tasks:
+  doctor:
+    desc: Проверить локальную настройку Timeweb CLI и 1Password
+    cmds:
+      - bash scripts/timeweb.sh doctor
+
+  auth:
+    desc: Проверить авторизацию в Timeweb Cloud
+    cmds:
+      - bash scripts/timeweb.sh auth
+
+  list:
+    desc: Показать серверы Timeweb Cloud
+    cmds:
+      - bash scripts/timeweb.sh list {{if hasKey . "FORMAT"}}{{shellQuote .FORMAT}}{{else}}table{{end}}
+
+  info:
+    desc: Показать сервер с указанным SERVER_ID
+    cmds:
+      - bash scripts/timeweb.sh info {{shellQuote (default "" .SERVER_ID)}}
+
+  images:
+    desc: Показать доступные образы ОС
+    cmds:
+      - bash scripts/timeweb.sh images
+
+  presets:
+    desc: Показать готовые тарифные конфигурации
+    cmds:
+      - bash scripts/timeweb.sh presets
+
+  configurators:
+    desc: Показать доступные конфигураторы серверов
+    cmds:
+      - bash scripts/timeweb.sh configurators
+
+  keys:
+    desc: Показать SSH-ключи Timeweb Cloud и их привязки
+    cmds:
+      - bash scripts/timeweb.sh keys {{if hasKey . "FORMAT"}}{{shellQuote .FORMAT}}{{else}}table{{end}}
+
+  domains:
+    desc: Показать домены Timeweb Cloud
+    cmds:
+      - bash scripts/timeweb.sh domains
+
+  firewalls:
+    desc: Показать группы Timeweb Cloud Firewall
+    cmds:
+      - bash scripts/timeweb.sh firewalls
+
+  check:
+    desc: Проверить интеграцию Timeweb с локальными заглушками
+    cmds:
+      - bash scripts/timeweb-check.sh

@@ -13,7 +13,7 @@ tasks:
     cmds:
       - |
         missing=0
-        for tool in task twc op git ssh ansible ansible-playbook ansible-inventory; do
+        for tool in task bash twc op jq git ssh ansible ansible-playbook ansible-inventory; do
           if command -v "$tool" >/dev/null 2>&1; then
             printf '%s: OK\n' "$tool"
           else
@@ -29,12 +29,14 @@ tasks:
       - task --version
       - twc --version
       - op --version
+      - jq --version
       - git --version
       - ssh -V
       - ansible --version
 
   check:
-    desc: Проверить локальный inventory и синтаксис playbook
+    desc: Запустить локальные проверки Ansible и интеграции Timeweb
     cmds:
       - task: inventory:check
       - task: ansible:syntax
+      - task: cloud:check
