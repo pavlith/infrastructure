@@ -1,0 +1,13 @@
+---
+all:
+  children:
+    web:
+      hosts:
+        example_web:
+          ansible_host: web.example.invalid
+          ansible_user: ubuntu
+    development:
+      hosts:
+        example_dev:
+          ansible_host: dev.example.invalid
+          ansible_user: ubuntu

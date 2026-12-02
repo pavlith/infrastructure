@@ -1,0 +1,41 @@
+# Локальные inventory и переменные.
+/inventory/*
+!/inventory/hosts.example.yml
+!/inventory/group_vars/
+/inventory/group_vars/*
+!/inventory/group_vars/all.yml
+
+# Секреты и локальные настройки.
+.env
+.env.*
+.twcrc
+.twcrc.*
+auth.json
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+known_hosts
+known_hosts.old
+.local/
+secrets/
+
+# Локальное состояние, кэши и журналы.
+.task/
+.ansible/
+.cache/
+__pycache__/
+state/
+*.state
+*.state.*
+logs/
+*.log
+tmp/
+*.tmp
+*.retry
+*.swp
+*~

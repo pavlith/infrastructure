@@ -1,0 +1,13 @@
+version: '3'
+
+includes:
+  common:
+    taskfile: ./tasks/common.yml
+    flatten: true
+  ansible: ./tasks/ansible.yml
+  inventory: ./tasks/inventory.yml
+
+tasks:
+  default:
+    cmds:
+      - task: help

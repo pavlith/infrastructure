@@ -1,0 +1,10 @@
+version: '3'
+
+tasks:
+  syntax:
+    desc: Проверить синтаксис Ansible playbook
+    dir: '{{.ROOT_DIR}}'
+    env:
+      ANSIBLE_CONFIG: '{{.ROOT_DIR}}/ansible/ansible.cfg'
+    cmds:
+      - ansible-playbook --syntax-check -i inventory/hosts.example.yml -e target=web ansible/playbook.yml

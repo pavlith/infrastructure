@@ -1,0 +1,5 @@
+---
+- name: Базовый playbook для выбранной цели
+  hosts: "{{ target | mandatory }}"
+  gather_facts: false
+  tasks: []

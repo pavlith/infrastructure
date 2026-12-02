@@ -1,0 +1,10 @@
+version: '3'
+
+tasks:
+  check:
+    desc: Проверить и показать структуру примера inventory
+    dir: '{{.ROOT_DIR}}'
+    env:
+      ANSIBLE_CONFIG: '{{.ROOT_DIR}}/ansible/ansible.cfg'
+    cmds:
+      - ansible-inventory -i inventory/hosts.example.yml --graph

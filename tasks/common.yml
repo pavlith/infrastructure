@@ -1,0 +1,40 @@
+version: '3'
+
+tasks:
+  help:
+    desc: Показать доступные операции
+    silent: true
+    cmds:
+      - task --list
+
+  doctor:
+    desc: Проверить наличие инструментов
+    silent: true
+    cmds:
+      - |
+        missing=0
+        for tool in task twc op git ssh ansible ansible-playbook ansible-inventory; do
+          if command -v "$tool" >/dev/null 2>&1; then
+            printf '%s: OK\n' "$tool"
+          else
+            printf '%s: не найден в PATH\n' "$tool" >&2
+            missing=1
+          fi
+        done
+        exit "$missing"
+
+  versions:
+    desc: Показать версии основных инструментов
+    cmds:
+      - task --version
+      - twc --version
+      - op --version
+      - git --version
+      - ssh -V
+      - ansible --version
+
+  check:
+    desc: Проверить локальный inventory и синтаксис playbook
+    cmds:
+      - task: inventory:check
+      - task: ansible:syntax
