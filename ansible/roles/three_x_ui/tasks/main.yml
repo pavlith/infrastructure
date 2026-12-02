@@ -14,6 +14,16 @@
       - three_x_ui_xray_port | int != three_x_ui_panel_port | int
       - three_x_ui_data_dir is match('^/opt/[a-zA-Z0-9_-]+$')
 
+- name: Проверить параметры XHTTP
+  ansible.builtin.assert:
+    that:
+      - three_x_ui_xhttp_path is match('^/[a-zA-Z0-9_-]+$')
+      - three_x_ui_xhttp_path != three_x_ui_ws_path
+      - three_x_ui_xhttp_port | int in range(1024, 65536)
+      - three_x_ui_xhttp_port | int != three_x_ui_panel_port | int
+      - three_x_ui_xhttp_port | int != three_x_ui_xray_port | int
+  when: three_x_ui_xhttp_enabled
+
 - name: Развернуть 3X-UI на выбранном VPS
   when: not ansible_check_mode
   block:

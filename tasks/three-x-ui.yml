@@ -8,7 +8,7 @@ tasks:
         vars: {OPERATION: three_x_ui_status}
 
   verify:
-    desc: Проверить loopback, публичный TLS и WebSocket
+    desc: Проверить loopback, публичный TLS, WebSocket и маршрут XHTTP
     cmds:
       - task: :ansible:run
         vars: {OPERATION: three_x_ui_verify}

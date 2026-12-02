@@ -60,6 +60,17 @@
     var: three_x_ui_public.stdout
   tags: [three_x_ui_verify]
 
+- name: Проверить публичный маршрут XHTTP без клиентского запроса
+  ansible.builtin.uri:
+    url: "https://{{ three_x_ui_client_domain }}{{ three_x_ui_xhttp_path }}/"
+    status_code: 400
+    use_proxy: false
+    follow_redirects: none
+  delegate_to: localhost
+  become: false
+  when: three_x_ui_xhttp_enabled
+  tags: [three_x_ui_verify]
+
 - name: Создать согласованную резервную копию SQLite
   ansible.builtin.command:
     argv: [python3, manage.py, backup]

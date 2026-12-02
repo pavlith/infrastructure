@@ -14,6 +14,9 @@ services:
     ports:
       - "127.0.0.1:{{ three_x_ui_panel_port }}:{{ three_x_ui_panel_port }}/tcp"
       - "127.0.0.1:{{ three_x_ui_xray_port }}:{{ three_x_ui_xray_port }}/tcp"
+{% if three_x_ui_xhttp_enabled %}
+      - "127.0.0.1:{{ three_x_ui_xhttp_port }}:{{ three_x_ui_xhttp_port }}/tcp"
+{% endif %}
     healthcheck:
       test: ["CMD", "curl", "--max-time", "3", "-sS", "-o", "/dev/null", "http://127.0.0.1:{{ three_x_ui_panel_port }}/"]
       interval: 10s

@@ -8,6 +8,9 @@ three_x_ui_panel_base_path: ""
 three_x_ui_panel_root_status: "{{ 200 if three_x_ui_panel_base_path == '/' else 404 }}"
 three_x_ui_xray_port: 10000
 three_x_ui_ws_path: /vless-ws
+three_x_ui_xhttp_enabled: false
+three_x_ui_xhttp_path: /vless-xhttp
+three_x_ui_xhttp_port: 10001
 three_x_ui_data_dir: /opt/3x-ui
 three_x_ui_bridge_subnet: 172.30.39.0/29
 three_x_ui_bridge_gateway: 172.30.39.1
@@ -37,6 +40,18 @@ three_x_ui_caddy_sites:
                 header_up X-Real-IP {remote_host}
             }
         }
+    {% if three_x_ui_xhttp_enabled %}
+        @xhttp {
+            method GET POST
+            path {{ three_x_ui_xhttp_path }}/*
+        }
+        handle @xhttp {
+            reverse_proxy 127.0.0.1:{{ three_x_ui_xhttp_port }} {
+                flush_interval -1
+                header_up X-Real-IP {remote_host}
+            }
+        }
+    {% endif %}
         handle {
             respond 404
         }
